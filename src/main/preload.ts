@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getEnableRefinement: () => ipcRenderer.invoke('get-enable-refinement'),
   setEnableRefinement: (value: boolean) => ipcRenderer.invoke('set-enable-refinement', value),
   getTargetLanguage: () => ipcRenderer.invoke('get-target-language'),
+  setTargetLanguage: (language: string) => ipcRenderer.invoke('set-target-language', language),
   getDarkMode: () => ipcRenderer.invoke('get-dark-mode'),
   openSettings: () => ipcRenderer.invoke('open-settings'),
   onFocusInput: (callback: () => void) => {

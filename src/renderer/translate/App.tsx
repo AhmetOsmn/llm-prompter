@@ -126,6 +126,11 @@ function App() {
     await window.electronAPI?.setEnableRefinement(newValue)
   }
 
+  const handleLanguageChange = async (languageCode: string) => {
+    setTargetLanguage(languageCode)
+    await window.electronAPI?.setTargetLanguage(languageCode)
+  }
+
   return (
     <div className="w-full h-screen flex items-center justify-center p-2">
       <TranslateInput
@@ -142,6 +147,7 @@ function App() {
         enableRefinement={enableRefinement}
         onRefineToggle={handleRefineToggle}
         targetLanguage={targetLanguage}
+        onLanguageChange={handleLanguageChange}
       />
     </div>
   )
