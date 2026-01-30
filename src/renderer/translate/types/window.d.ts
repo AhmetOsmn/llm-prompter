@@ -12,6 +12,7 @@ declare global {
       getEnableRefinement: () => Promise<boolean>;
       setEnableRefinement: (value: boolean) => Promise<void>;
       getTargetLanguage: () => Promise<string>;
+      setTargetLanguage: (language: string) => Promise<void>;
       getDarkMode: () => Promise<boolean>;
       openSettings: () => void;
     };

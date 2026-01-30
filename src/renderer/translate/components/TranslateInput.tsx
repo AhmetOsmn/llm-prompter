@@ -9,6 +9,39 @@ const models: TranslateModel[] = [
   { id: 'openrouter', name: 'OpenRouter' },
 ]
 
+const languages = [
+  { code: 'en', name: 'English' },
+  { code: 'tr', name: 'Türkçe' },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'fr', name: 'Français' },
+  { code: 'es', name: 'Español' },
+  { code: 'it', name: 'Italiano' },
+  { code: 'pt', name: 'Português' },
+  { code: 'ru', name: 'Русский' },
+  { code: 'ja', name: '日本語' },
+  { code: 'zh', name: '中文' },
+  { code: 'ko', name: '한국어' },
+  { code: 'ar', name: 'العربية' },
+  { code: 'nl', name: 'Nederlands' },
+  { code: 'pl', name: 'Polski' },
+  { code: 'sv', name: 'Svenska' },
+  { code: 'da', name: 'Dansk' },
+  { code: 'no', name: 'Norsk' },
+  { code: 'fi', name: 'Suomi' },
+  { code: 'cs', name: 'Čeština' },
+  { code: 'hu', name: 'Magyar' },
+  { code: 'ro', name: 'Română' },
+  { code: 'el', name: 'Ελληνικά' },
+  { code: 'he', name: 'עברית' },
+  { code: 'hi', name: 'हिन्दी' },
+  { code: 'th', name: 'ไทย' },
+  { code: 'vi', name: 'Tiếng Việt' },
+  { code: 'id', name: 'Bahasa Indonesia' },
+  { code: 'uk', name: 'Українська' },
+  { code: 'bg', name: 'Български' },
+  { code: 'hr', name: 'Hrvatski' },
+]
+
 interface TranslateInputProps {
   value: string
   onChange: (value: string) => void
@@ -22,6 +55,7 @@ interface TranslateInputProps {
   enableRefinement: boolean
   onRefineToggle: () => void
   targetLanguage: string
+  onLanguageChange: (languageCode: string) => void
 }
 
 // Format language code for display (max 3 characters, uppercase)
@@ -31,24 +65,31 @@ function formatLanguageCode(code: string): string {
 
 
 const TranslateInput = forwardRef<HTMLTextAreaElement, TranslateInputProps>(
-  ({ value, onChange, onKeyDown, state, error, modelName, selectedModelId, onModelChange, onOpenSettings, enableRefinement, onRefineToggle, targetLanguage }, ref) => {
+  ({ value, onChange, onKeyDown, state, error, modelName, selectedModelId, onModelChange, onOpenSettings, enableRefinement, onRefineToggle, targetLanguage, onLanguageChange }, ref) => {
     const { t } = useTranslation()
     const textareaRef = useRef<HTMLTextAreaElement | null>(null)
     const [showModelPicker, setShowModelPicker] = useState(false)
     const modelPickerRef = useRef<HTMLDivElement>(null)
+    const [showLanguagePicker, setShowLanguagePicker] = useState(false)
+    const [languageSearch, setLanguageSearch] = useState('')
+    const languagePickerRef = useRef<HTMLDivElement>(null)
 
-    // Close model picker when clicking outside
+    // Close pickers when clicking outside
     useEffect(() => {
       const handleClickOutside = (e: MouseEvent) => {
         if (modelPickerRef.current && !modelPickerRef.current.contains(e.target as Node)) {
           setShowModelPicker(false)
         }
+        if (languagePickerRef.current && !languagePickerRef.current.contains(e.target as Node)) {
+          setShowLanguagePicker(false)
+          setLanguageSearch('')
+        }
       }
-      if (showModelPicker) {
+      if (showModelPicker || showLanguagePicker) {
         document.addEventListener('mousedown', handleClickOutside)
         return () => document.removeEventListener('mousedown', handleClickOutside)
       }
-    }, [showModelPicker])
+    }, [showModelPicker, showLanguagePicker])
 
     // Auto-resize textarea
     useEffect(() => {
@@ -70,13 +111,43 @@ const TranslateInput = forwardRef<HTMLTextAreaElement, TranslateInputProps>(
       }
     }
 
+    // Normalize text for search (handle Turkish characters)
+    const normalizeForSearch = (text: string): string => {
+      return text
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/ı/g, "i")
+        .replace(/İ/g, "i")
+        .replace(/ğ/g, "g")
+        .replace(/Ğ/g, "g")
+        .replace(/ü/g, "u")
+        .replace(/Ü/g, "u")
+        .replace(/ş/g, "s")
+        .replace(/Ş/g, "s")
+        .replace(/ö/g, "o")
+        .replace(/Ö/g, "o")
+        .replace(/ç/g, "c")
+        .replace(/Ç/g, "c")
+    }
+
+    const filteredLanguages = languages.filter((lang) => {
+      const searchTerm = normalizeForSearch(languageSearch)
+      return (
+        normalizeForSearch(lang.name).includes(searchTerm) ||
+        normalizeForSearch(lang.code).includes(searchTerm)
+      )
+    })
+
     return (
       <div className="w-[360px] animate-fade-in">
         <div className="card p-2 shadow-2xl shadow-black/50">
           {/* Draggable header with model info */}
           <div className="flex items-center justify-between px-2 pb-1.5 border-b border-theme-border-primary/50 mb-2 draggable cursor-grab active:cursor-grabbing">
-            <div className="relative flex items-center gap-1.5 text-[10px] text-theme-text-secondary" ref={modelPickerRef}>
-              <button
+            <div className="flex items-center gap-1.5 text-[10px] text-theme-text-secondary">
+              {/* Model picker */}
+              <div className="relative" ref={modelPickerRef}>
+                <button
                 onClick={() => setShowModelPicker(!showModelPicker)}
                 className="flex items-center gap-1 px-1.5 py-0.5 bg-accent-500/20 text-accent-400 rounded font-medium hover:bg-accent-500/30 transition-colors"
               >
@@ -85,7 +156,7 @@ const TranslateInput = forwardRef<HTMLTextAreaElement, TranslateInputProps>(
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
-              
+
               {/* Model picker dropdown */}
               {showModelPicker && (
                 <div className="absolute top-full left-0 mt-1 py-1 bg-theme-bg-tertiary border border-theme-border-primary rounded-lg shadow-xl z-50 min-w-[100px] animate-fade-in">
@@ -112,12 +183,74 @@ const TranslateInput = forwardRef<HTMLTextAreaElement, TranslateInputProps>(
                   ))}
                 </div>
               )}
-              
+              </div>
+
               <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
-              <span className="font-medium">{formatLanguageCode(targetLanguage)}</span>
-              
+
+              {/* Language picker */}
+              <div className="relative" ref={languagePickerRef}>
+                <button
+                  onClick={() => setShowLanguagePicker(!showLanguagePicker)}
+                  className="flex items-center gap-1 px-1.5 py-0.5 bg-green-500/20 text-green-400 rounded font-medium hover:bg-green-500/30 transition-colors"
+                >
+                  {formatLanguageCode(targetLanguage)}
+                  <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                {/* Language picker dropdown */}
+                {showLanguagePicker && (
+                  <div className="absolute top-full left-0 mt-1 py-1 bg-theme-bg-tertiary border border-theme-border-primary rounded-lg shadow-xl z-50 w-[220px] animate-fade-in">
+                    {/* Search input */}
+                    <div className="px-2 pb-1 border-b border-theme-border-primary">
+                      <input
+                        type="text"
+                        placeholder={t('common.search')}
+                        value={languageSearch}
+                        onChange={(e) => setLanguageSearch(e.target.value)}
+                        className="w-full px-2 py-1 bg-theme-input-bg text-theme-text-primary rounded text-[10px] placeholder-theme-text-placeholder focus:outline-none focus:ring-1 focus:ring-accent-500"
+                        autoFocus
+                      />
+                    </div>
+
+                    {/* Language list */}
+                    <div className="max-h-48 overflow-y-auto">
+                      {filteredLanguages.length > 0 ? (
+                        filteredLanguages.map((lang) => (
+                          <button
+                            key={lang.code}
+                            onClick={() => {
+                              onLanguageChange(lang.code)
+                              setShowLanguagePicker(false)
+                              setLanguageSearch('')
+                            }}
+                            className={`w-full px-3 py-1.5 text-left text-xs transition-colors flex items-center justify-between ${
+                              targetLanguage === lang.code
+                                ? 'bg-green-500/20 text-green-400'
+                                : 'text-theme-text-tertiary hover:bg-theme-bg-hover'
+                            }`}
+                          >
+                            <span className="truncate">{lang.name}</span>
+                            {targetLanguage === lang.code && (
+                              <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                            )}
+                          </button>
+                        ))
+                      ) : (
+                        <div className="px-3 py-2 text-[10px] text-theme-text-muted text-center">
+                          {t('settings.translation.targetLanguage.notFound')}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Refine toggle */}
               <button
                 onClick={onRefineToggle}
